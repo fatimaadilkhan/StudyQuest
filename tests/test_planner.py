@@ -266,6 +266,19 @@ class TestExplain(unittest.TestCase):
         rows = explain_plan(heavy, [(0, 0), (0, 1), (0, 2), (0, 3)])
         self.assertIn("over the daily study limit", rows[0]["reason"])
 
+    def test_does_not_claim_a_best_slot_when_nothing_has_been_learned(self):
+        problem = StudyPlanProblem([Task("A", 90, 3)])  # every slot 0.5, as for a new student
+        rows = explain_plan(problem, [(0, 0), (1, 1)])
+        for row in rows:
+            self.assertIn("No slot stands out yet", row["reason"])
+            self.assertNotIn("best slot", row["reason"])
+
+    def test_tied_top_slots_are_described_as_among_the_best(self):
+        config = PlannerConfig(slot_effectiveness={"morning": 0.7, "afternoon": 0.7,
+                                                   "evening": 0.4, "night": 0.3})
+        rows = explain_plan(StudyPlanProblem([Task("A", 45, 3)], config), [(0, 0)])
+        self.assertIn("among your best slots", rows[0]["reason"])
+
     def test_deadline_wording_for_the_deadline_day_and_labels(self):
         problem = two_day_problem(Task("A", 60, 1))
         rows = explain_plan(problem, [(1, 0)], ["Mon", "Tue"])

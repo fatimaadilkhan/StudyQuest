@@ -323,20 +323,24 @@ def explain_plan(problem, timetable, day_names=None):
     labels = list(day_names) if day_names is not None else [f"day {d}" for d in range(cfg.n_days)]
     if len(labels) != cfg.n_days:
         raise ValueError("day_names needs one label per day")
-    ranking = sorted(cfg.slots, key=lambda s: -problem.effectiveness[s])
+    eff = problem.effectiveness
     occupied = Counter(timetable)
     blocks_per_day = Counter(day for day, _slot in timetable)
+    all_equal = max(eff.values()) - min(eff.values()) < 1e-9
 
     rows = []
     for task, (day, slot) in zip(problem.blocks, timetable):
         slot_name = cfg.slots[slot]
-        rank = ranking.index(slot_name) + 1
-        quality = problem.effectiveness[slot_name]
-        if rank == 1:
-            parts = [f"{slot_name} is your best slot ({quality:.2f})"]
+        quality = eff[slot_name]
+        better = [s for s in cfg.slots if eff[s] > quality + 1e-9]  # strictly better slots
+        tied = [s for s in cfg.slots if s != slot_name and abs(eff[s] - quality) < 1e-9]
+        if all_equal:
+            parts = [f"no slot stands out yet ({quality:.2f} for all), so {slot_name} is as good as any"]
+        elif not better:
+            parts = [f"{slot_name} is among your best slots ({quality:.2f})" if tied
+                     else f"{slot_name} is your best slot ({quality:.2f})"]
         else:
-            text = f"{slot_name} is your {_ordinal(rank)} best slot ({quality:.2f})"
-            better = ranking[:rank - 1]
+            text = f"{slot_name} is your {_ordinal(len(better) + 1)} best slot ({quality:.2f})"
             if all(occupied[(day, cfg.slots.index(s))] > 0 for s in better):
                 text += "; the better slots that day are already booked"
             parts = [text]
