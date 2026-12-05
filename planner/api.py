@@ -88,11 +88,12 @@ def _reason(goal, remaining_min, block_day, overdue, slot, slot_score, has_histo
     return text
 
 
-def build_weekly_plan(goals, availability, sessions, start_day):
+def build_weekly_plan(goals, availability, sessions, start_day, now=None):
     """goals: UI goal dicts. availability: 7 numbers (hours free, Monday first).
-    sessions: UI session dicts. start_day: a date.
+    sessions: UI session dicts. start_day: a date. now: only for simulations that
+    run in a pretend calendar (the app leaves it out).
     Returns [{day (ISO date), start_min, minutes, goal_id, reason}, ...]."""
-    now = _planning_start(start_day)
+    now = now or _planning_start(start_day)
     quality, time_ratio, slot_score = _learned(goals, sessions)
 
     tasks, by_id, overdue = [], {}, set()
