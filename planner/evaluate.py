@@ -7,12 +7,12 @@ import numpy as np
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
 from database.db import get_connection
-from planner.db_io import estimate_quality, load_time_ratio, load_windows
+from common.constants import TASK_TYPES
+from planner.db_io import estimate_quality, load_windows
 from planner.core import (Problem, Task, plan_to_records, records_to_plan,
                           replan, solve)
 
 NOW = datetime(2026, 3, 2, 7, 0)       # a Monday morning
-TASK_TYPES = ["reading", "problem_solving", "writing", "revision"]
 METHODS = ["greedy", "hill", "sa"]
 
 
@@ -33,7 +33,7 @@ def compare_methods(conn, iterations=4000, seed=42):
     totals = {m: {} for m in METHODS}
     for sid in student_ids:
         problem = Problem(make_tasks(rng), load_windows(conn, sid), NOW,
-                          estimate_quality(conn, sid), load_time_ratio(conn, sid))
+                          estimate_quality(conn, sid))
         for m in METHODS:
             s = problem.summary(solve(problem, m, iterations=iterations, seed=sid))
             for k, v in s.items():
@@ -52,16 +52,16 @@ def replan_demo(conn, student_id=1, seed=7):
     """The student skips everything planned for Monday and Tuesday. Replan from Wednesday."""
     rng = np.random.default_rng(seed)
     windows = load_windows(conn, student_id)
-    quality, ratio = estimate_quality(conn, student_id), load_time_ratio(conn, student_id)
+    quality = estimate_quality(conn, student_id)
     tasks = make_tasks(rng)
 
-    p1 = Problem(tasks, windows, NOW, quality, ratio)
+    p1 = Problem(tasks, windows, NOW, quality)
     plan1 = solve(p1, "sa", seed=1)
     records = plan_to_records(p1, plan1)
     print("Original plan:", p1.summary(plan1))
 
     later = NOW + timedelta(days=2)                   # Wednesday 07:00, nothing was done
-    p2 = Problem(tasks, windows, later, quality, ratio)
+    p2 = Problem(tasks, windows, later, quality)
     kept = [r for r in records if r["start"] >= later]
     no_replan = records_to_plan(p2, kept)
     print("Keep old plan after missing 2 days:", p2.summary(no_replan))

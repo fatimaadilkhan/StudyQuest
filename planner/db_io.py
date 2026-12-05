@@ -14,30 +14,17 @@ def load_windows(conn, student_id):
 
 
 def estimate_quality(conn, student_id):
-    """Returns quality(slot, length) in (0, 1], where the student's best arm is 1.0.
-    Uses Fatima's slot_stats if filled in, otherwise the student's own session history."""
+    """quality(slot, length) in (0, 1] from the student's session history, where the
+    best (slot, length) pair counts as 1.0. Used by the evaluation on simulated students."""
     rows = conn.execute(
-        "SELECT time_slot, length_option, alpha, beta FROM slot_stats WHERE student_id = ?",
-        (student_id,)).fetchall()
-    if rows:
-        arms = {(r["time_slot"], r["length_option"]): r["alpha"] / (r["alpha"] + r["beta"])
-                for r in rows}
-    else:
-        rows = conn.execute(
-            "SELECT time_slot, length_option, AVG(fruitfulness) AS m FROM sessions "
-            "WHERE student_id = ? GROUP BY time_slot, length_option", (student_id,)).fetchall()
-        arms = {(r["time_slot"], r["length_option"]): r["m"] for r in rows}
+        "SELECT time_slot, length_option, AVG(fruitfulness) AS m FROM sessions "
+        "WHERE student_id = ? GROUP BY time_slot, length_option", (student_id,)).fetchall()
+    arms = {(r["time_slot"], r["length_option"]): r["m"] for r in rows}
     if not arms:
         return lambda slot, length: 0.7
     best = max(arms.values())
     avg = sum(arms.values()) / len(arms)
     return lambda slot, length: max(0.05, arms.get((slot, length), avg) / best)
-
-
-def load_time_ratio(conn, student_id):
-    ratios = {r["task_type"]: r["ratio"] for r in conn.execute(
-        "SELECT task_type, ratio FROM time_estimates WHERE student_id = ?", (student_id,))}
-    return lambda task_type: ratios.get(task_type, 1.0)
 
 
 def load_tasks(conn, student_id, now):

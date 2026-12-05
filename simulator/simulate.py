@@ -7,41 +7,42 @@ import numpy as np
 # make `database` and `simulator` importable when running this file directly
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
+from ai_core.fruitfulness import fruitfulness_score
+from common.constants import METHODS, SESSION_LENGTHS, SLOT_WINDOWS, TASK_TYPES, TIME_SLOTS
 from database.db import DB_PATH, get_connection, init_db
-from simulator.profiles import (LENGTHS, SLOT_WINDOWS, TASK_TYPES, TIME_SLOTS,
-                                generate_profiles)
+from simulator.profiles import generate_profiles
 
 START_DATE = datetime(2026, 1, 5)  # a Monday
 
 
-def fruitfulness(units, focus, distractions):
-    """F = 0.5*O + 0.3*(f-1)/4 + 0.2*(1-d). Replace with Fatima's version once it exists."""
-    return 0.5 * units + 0.3 * (focus - 1) / 4 + 0.2 * (1 - distractions)
-
-
-def simulate_session(profile, task_type, time_slot, length, rng):
+def simulate_session(profile, task_type, time_slot, length, rng, method=None):
     """What would one session look like for this student? No database involved,
     so experiments (e.g. Thompson sampling) can call this directly."""
-    quality = profile.slot_quality[time_slot] * profile.length_quality[length]
+    method = method or str(rng.choice(METHODS))
+    # How productive this student is with this choice (the 1.25 lifts the typical level;
+    # the ratios between good and bad choices stay the same).
+    quality = min(1.0, 1.25 * profile.slot_quality[time_slot] * profile.length_quality[length]
+                  * profile.method_quality[method])
 
     actual = float(np.clip(length * rng.normal(0.95, profile.overrun_sd), 10, length * 1.3))
     needed = length * profile.time_factor[task_type]
-    units = float(min(1.0, actual * quality / needed))
+    completion = float(min(1.0, actual * quality / needed))
 
     focus = int(np.clip(round(profile.base_focus + 2.5 * (quality - 0.6) + rng.normal(0, 0.6)), 1, 5))
-    probs = [quality, (1 - quality) * 0.6, (1 - quality) * 0.4]
-    distractions = float(rng.choice([0, 0.5, 1], p=probs))
+    distractions = int(rng.poisson((1 - quality) * 6))          # a count, like the UI
     energy = int(np.clip(round(profile.base_energy + rng.normal(0, 0.8)), 1, 5))
 
-    f = fruitfulness(units, focus, distractions)
+    # One scoring function for the whole project: ai_core.fruitfulness_score.
+    score = fruitfulness_score(completion, 1.0, focus, distractions, energy)
     return {
+        "method": method,
         "actual_minutes": actual,
-        "units_completed": units,
+        "units_completed": completion,
         "focus": focus,
         "distractions": distractions,
         "energy": energy,
-        "fruitfulness": f,
-        "effective_minutes": f * actual,
+        "fruitfulness": score,
+        "effective_minutes": score * actual,
     }
 
 
@@ -49,7 +50,6 @@ def simulate_student(conn, profile, rng, weeks=8):
     sid = conn.execute(
         "INSERT INTO students (name, is_simulated) VALUES (?, 1)", (profile.name,)
     ).lastrowid
-    conn.execute("INSERT INTO student_stats (student_id) VALUES (?)", (sid,))
 
     # free hours: 2-4 of the 4 slots on each day of the week
     free = {}
@@ -89,7 +89,7 @@ def simulate_student(conn, profile, rng, weeks=8):
                     break
                 task = min(pending, key=lambda t: t["deadline"])  # earliest deadline first
                 slot = str(rng.choice(free[day.weekday()]))
-                length = int(rng.choice(LENGTHS))
+                length = int(rng.choice(SESSION_LENGTHS))
 
                 h, m = map(int, SLOT_WINDOWS[slot][0].split(":"))
                 start = day.replace(hour=h, minute=m) + timedelta(minutes=int(rng.integers(0, 61)))
@@ -109,10 +109,10 @@ def simulate_student(conn, profile, rng, weeks=8):
                 conn.execute(
                     "INSERT INTO sessions (student_id, task_id, block_id, started_at, "
                     "planned_minutes, actual_minutes, time_slot, length_option, "
-                    "units_completed, focus, distractions, energy, fruitfulness, "
-                    "effective_minutes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    "method, units_completed, focus, distractions, energy, fruitfulness, "
+                    "effective_minutes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (sid, task["id"], block_id, start.isoformat(timespec="minutes"),
-                     length, r["actual_minutes"], slot, length, r["units_completed"],
+                     length, r["actual_minutes"], slot, length, r["method"], r["units_completed"],
                      r["focus"], r["distractions"], r["energy"],
                      r["fruitfulness"], r["effective_minutes"]))
                 task["progress"] += r["units_completed"] * length / task["est"]

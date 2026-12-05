@@ -6,8 +6,8 @@ from datetime import datetime, timedelta
 import numpy as np
 
 CELL_MIN = 30           # the planner thinks in 30-minute cells
-SLOTS = ["morning", "afternoon", "evening", "night"]
-LENGTHS = [30, 60, 90]
+from common.constants import SESSION_LENGTHS as LENGTHS  # noqa: E402
+from common.constants import TIME_SLOTS as SLOTS, slot_of_hour  # noqa: E402
 
 # ---- hard rule -------------------------------------------------------------
 MAX_DAILY_MIN = 240     # never plan more than this per day
@@ -21,11 +21,6 @@ W_EXCESS = 0.5          # per minute of over-planning beyond what the task needs
 W_LOAD = 0.02           # overloaded days, per minute squared above SOFT_DAILY_MIN
 
 T_START, T_END = 30.0, 0.3   # annealing temperature schedule
-
-
-def slot_of(dt):
-    h = dt.hour
-    return "morning" if h < 12 else "afternoon" if h < 17 else "evening" if h < 21 else "night"
 
 
 @dataclass(frozen=True)
@@ -64,7 +59,7 @@ def build_cells(windows, now, days=14):
             made = False
             while t + timedelta(minutes=CELL_MIN) <= end:
                 if t >= now:
-                    cells.append(Cell(t, slot_of(t), wid, d))
+                    cells.append(Cell(t, slot_of_hour(t.hour), wid, d))
                     made = True
                 t += timedelta(minutes=CELL_MIN)
             if made:
