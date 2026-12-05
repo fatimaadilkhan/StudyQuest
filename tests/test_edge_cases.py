@@ -50,7 +50,7 @@ class TestSingleSession(unittest.TestCase):
 
     def test_recommendation_after_one_checkin_is_valid(self):
         opt = StudyOptimizer(ARMS)
-        opt.process_checkin("quiz", 8, 10, 4, 1, 4, time_slot="morning", session_length=25)
+        opt.process_checkin("quiz", 8, 10, 4, 1, 4, time_slot="morning", session_length=30)
         for _ in range(20):
             s = opt.recommend_session()
             self.assertIn(s["method"], ARMS)
@@ -101,7 +101,7 @@ class TestUnknownArms(unittest.TestCase):
         opt = StudyOptimizer(ARMS)
         with self.assertRaises(ValueError):
             opt.process_checkin("nope", 8, 10, 4, 1, 4,
-                                time_slot="morning", session_length=25)
+                                time_slot="morning", session_length=30)
         self._assert_untouched(opt)
 
     def test_session_length_of_wrong_type_is_rejected(self):
@@ -139,7 +139,7 @@ class TestMissingCheckinFields(unittest.TestCase):
         opt = StudyOptimizer(ARMS)
         with self.assertRaises(ValueError):
             opt.process_checkin("quiz", None, 10, 4, 1, 4,
-                                time_slot="morning", session_length=25)
+                                time_slot="morning", session_length=30)
         for bandit in (opt.bandit, opt.slot_bandit, opt.length_bandit):
             self.assertEqual(sum(bandit.counts.values()), 0)
 

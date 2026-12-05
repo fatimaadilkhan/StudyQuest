@@ -29,7 +29,7 @@ class TestRecommender(unittest.TestCase):
         s = StudyOptimizer(ARMS).recommend_session()
         self.assertEqual(s["method"], "quiz")
         self.assertEqual(s["time_slot"], "morning")
-        self.assertEqual(s["length"], 25)
+        self.assertEqual(s["length"], 30)
 
     def test_cold_start_reason_mentions_default(self):
         s = StudyOptimizer(ARMS).recommend_session()

@@ -12,11 +12,11 @@ ARMS = ["quiz", "flashcard", "summary"]
 def trained_optimizer():
     opt = StudyOptimizer(ARMS)
     sessions = [
-        ("quiz", "morning", 25, 8, 4, 1, 4),
-        ("flashcard", "evening", 45, 5, 3, 3, 2),
-        ("quiz", "evening", 45, 10, 5, 0, 5),
+        ("quiz", "morning", 30, 8, 4, 1, 4),
+        ("flashcard", "evening", 60, 5, 3, 3, 2),
+        ("quiz", "evening", 60, 10, 5, 0, 5),
         ("summary", "night", 60, 2, 2, 5, 1),
-        ("quiz", "morning", 25, 9, 5, 0, 4),
+        ("quiz", "morning", 30, 9, 5, 0, 4),
     ]
     for method, slot, length, done, focus, dist, energy in sessions:
         opt.process_checkin(method, done, 10, focus, dist, energy,
@@ -63,7 +63,7 @@ class TestStorage(unittest.TestCase):
     def test_arm_types_and_order_preserved(self):
         save_state(trained_optimizer(), self.path)
         loaded = load_state(self.path)
-        self.assertEqual(loaded.length_bandit.arms, [25, 45, 60])
+        self.assertEqual(loaded.length_bandit.arms, [30, 60, 90])
         self.assertTrue(all(isinstance(a, int) for a in loaded.length_bandit.arms))
         self.assertEqual(loaded.slot_bandit.arms,
                          ["morning", "afternoon", "evening", "night"])
@@ -82,7 +82,7 @@ class TestStorage(unittest.TestCase):
         loaded = load_state(self.path)
         before = loaded.bandit.counts["quiz"]
         loaded.process_checkin("quiz", 8, 10, 4, 1, 4,
-                               time_slot="morning", session_length=25)
+                               time_slot="morning", session_length=30)
         self.assertEqual(loaded.bandit.counts["quiz"], before + 1)
         loaded.record_task_time(60, 84, "reading")
         self.assertGreater(loaded.calibrated_estimate(60, "reading"), 60)
@@ -91,7 +91,7 @@ class TestStorage(unittest.TestCase):
         opt = trained_optimizer()
         save_state(opt, self.path)
         opt.process_checkin("quiz", 8, 10, 4, 1, 4,
-                            time_slot="morning", session_length=25)
+                            time_slot="morning", session_length=30)
         save_state(opt, self.path)
         loaded = load_state(self.path)
         self.assertEqual(loaded.bandit.counts, opt.bandit.counts)
@@ -103,7 +103,7 @@ class TestStorage(unittest.TestCase):
         self.assertEqual(sum(loaded.bandit.counts.values()), 0)
         s = loaded.recommend_session()
         self.assertEqual((s["method"], s["time_slot"], s["length"]),
-                         ("quiz", "morning", 25))
+                         ("quiz", "morning", 30))
         self.assertAlmostEqual(loaded.calibrated_estimate(40), 40)
 
     def test_missing_file_raises(self):
