@@ -5,16 +5,14 @@ Everything that more than one file needs (task types, study methods,
 avatars, default free time...) lives here so we only change it in ONE place.
 """
 
-# What kind of work a goal is (time-estimate calibration is kept per task type).
-TASK_TYPES = ["Reading", "Problem sets", "Notes", "Revision", "Coding", "Writing"]
+# Task types and study methods are shared with the AI core and the planner.
+from common.constants import METHODS, TASK_TYPES  # noqa: F401
 
 TASK_ICONS = {
     "Reading": "📖", "Problem sets": "🧮", "Notes": "📝",
     "Revision": "🔁", "Coding": "💻", "Writing": "✍️",
 }
 
-# Study methods a student can choose for a session.
-METHODS = ["Reading", "Practice", "Active recall", "Notes", "Revision"]
 
 # Emoji heroes the student can pick from.
 AVATARS = ["🦊", "🐼", "🐸", "🦉", "🐙", "🐱", "🦁", "🐲"]

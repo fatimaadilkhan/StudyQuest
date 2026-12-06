@@ -185,15 +185,26 @@ def load_player():
 
 
 # ------------------------------------------------------- saving a session ----
+def planned_units(goal, planned_minutes):
+    """How many units a session of `planned_minutes` is expected to finish:
+    planned minutes / minutes per unit (goal estimate / total units), never below 1."""
+    if not goal:
+        return 1.0
+    minutes_per_unit = goal["est_hours"] * 60 / max(1, goal["units_total"])
+    return max(1.0, planned_minutes / minutes_per_unit)
+
+
 def record_session(goal_id, minutes, units_done, focus, distractions, energy,
-                   method, started_at=None):
+                   method, started_at=None, planned_minutes=None):
     """
     Save a finished session: score it, give XP, update the goal, and report
     level-ups and new badges so the UI can celebrate.
     """
     before = load_player()
     minutes = round(float(minutes), 1)
-    score = ai_bridge.fruitfulness_score(minutes, units_done, focus, distractions, energy)
+    goal = next((g for g in db.get_goals() if g["id"] == goal_id), None)
+    units_planned = planned_units(goal, planned_minutes or minutes)
+    score = ai_bridge.fruitfulness_score(units_done, units_planned, focus, distractions, energy)
     xp = xp_for_session(minutes, score)
     started_at = started_at or datetime.now().replace(microsecond=0).isoformat()
     db.add_session(goal_id, started_at, minutes, units_done, focus, distractions,
@@ -251,7 +262,8 @@ def seed_demo_data():
             goal_id = r.get("goal_id") or rng.choice(active)["id"]
             score = r.get("score")
             if not isinstance(score, (int, float)):
-                score = ai_bridge.fruitfulness_score(minutes, units, focus, dist, energy)
+                goal = next((g for g in goals if g["id"] == goal_id), None)
+                score = ai_bridge.fruitfulness_score(units, planned_units(goal, minutes), focus, dist, energy)
             db.add_session(goal_id, str(r["started_at"]), minutes, units, focus, dist, energy,
                            r.get("method") or "Reading", score, xp_for_session(minutes, score))
             db.add_units(goal_id, units, allow_complete=False)

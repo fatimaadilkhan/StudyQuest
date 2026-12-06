@@ -120,7 +120,8 @@ def _checkin(active):
         if st.form_submit_button("💎 COLLECT MY XP!", type="primary"):
             started = datetime.fromtimestamp(a["start"]).replace(microsecond=0).isoformat()
             st.session_state["arena_result"] = game.record_session(
-                a["goal_id"], minutes, units, focus, dist, energy, a["method"], started)
+                a["goal_id"], minutes, units, focus, dist, energy, a["method"], started,
+                planned_minutes=a["minutes"])
             st.session_state["arena_stage"] = "result"
             st.session_state["celebrate"] = True
             st.rerun()
