@@ -9,16 +9,22 @@ Otherwise a very small placeholder answers, so every screen still works.
 No Streamlit code in this file.
 """
 import importlib
+import logging
 import math
 from datetime import date, datetime, timedelta
 import re
 
+from common.constants import (SESSION_LENGTHS, SLOT_HOURS, TIME_SLOTS, nearest_length,
+                              slot_of_hour)
 from ui import config
 
-HOUR_BUCKETS = ["Early morning", "Morning", "Afternoon", "Evening", "Night"]
-HOUR_REP = {"Early morning": 7, "Morning": 10, "Afternoon": 15, "Evening": 19, "Night": 22}
-LENGTH_BUCKETS = ["Under 25 min", "25-40 min", "40-60 min", "Over 60 min"]
-LENGTH_REP = {"Under 25 min": 20, "25-40 min": 30, "40-60 min": 45, "Over 60 min": 75}
+log = logging.getLogger("studyquest.bridge")
+
+# The shared time slots and session lengths (from common/constants.py).
+HOUR_BUCKETS = TIME_SLOTS                      # names kept so insights.py still works
+HOUR_REP = dict(SLOT_HOURS)
+LENGTH_BUCKETS = [f"{n} min" for n in SESSION_LENGTHS]
+LENGTH_REP = {f"{n} min": n for n in SESSION_LENGTHS}
 
 
 # ------------------------------------------------------------- plumbing ----
@@ -39,7 +45,7 @@ def _call(module, func, placeholder, args, validator=None):
             if result is not None and (validator is None or validator(result)):
                 return result
         except Exception:
-            pass
+            log.exception("%s.%s failed, using the placeholder instead", module, func)
     return placeholder(*args)
 
 
@@ -48,25 +54,11 @@ def clamp(x, lo, hi):
 
 
 def bucket_hour(hour):
-    if 5 <= hour < 9:
-        return "Early morning"
-    if 9 <= hour < 12:
-        return "Morning"
-    if 12 <= hour < 17:
-        return "Afternoon"
-    if 17 <= hour < 21:
-        return "Evening"
-    return "Night"
+    return slot_of_hour(hour)
 
 
 def bucket_length(minutes):
-    if minutes < 25:
-        return "Under 25 min"
-    if minutes < 40:
-        return "25-40 min"
-    if minutes <= 60:
-        return "40-60 min"
-    return "Over 60 min"
+    return f"{nearest_length(minutes)} min"
 
 
 def session_hour(s):
@@ -77,18 +69,19 @@ def session_hour(s):
 
 
 # --------------------------------------------------- fruitfulness score ----
-def _score(minutes, units_done, focus, distractions, energy):
-    focus_n, energy_n = (focus - 1) / 4, (energy - 1) / 4
-    calm_n = 1 - min(distractions, 6) / 6
-    progress_n = min(1.0, units_done / max(1.0, minutes / 40))
-    return 100 * (0.40 * focus_n + 0.25 * calm_n + 0.15 * energy_n + 0.20 * progress_n)
+def _score(units_done, units_planned, focus, distractions, energy):
+    """Placeholder with the same formula as ai_core (0-1): completion .5, focus .3, calm .2."""
+    completion = min(units_done / max(units_planned, 1e-9), 1.0)
+    calm = 1 - min(distractions, 5) / 5
+    return 0.5 * completion + 0.3 * (focus - 1) / 4 + 0.2 * calm
 
 
-def fruitfulness_score(minutes, units_done, focus, distractions, energy):
+def fruitfulness_score(units_done, units_planned, focus, distractions, energy):
+    """Score a session. ai_core works on 0-1; the UI shows 0-100."""
     value = _call("ai_core", "fruitfulness_score", _score,
-                  (minutes, units_done, focus, distractions, energy),
+                  (units_done, units_planned, focus, distractions, energy),
                   lambda v: isinstance(v, (int, float)))
-    return round(clamp(float(value), 0, 100), 1)
+    return round(clamp(float(value), 0, 1) * 100, 1)
 
 
 # ------------------------------------------------------ recommendation ----
@@ -137,7 +130,7 @@ def calibrated_hours(goal, goals, sessions):
     fn = _find("ai_core", "calibrate_estimate")
     if fn is not None:
         try:
-            v = fn(goal["task_type"], goal["est_hours"] * 60, sessions)
+            v = fn(goal["task_type"], goal["est_hours"] * 60, goals, sessions)
             if isinstance(v, (int, float)) and v > 0:
                 return v / 60
         except Exception:
@@ -179,7 +172,7 @@ def _plan(goals, availability, sessions, start_day):
 
 
 def build_weekly_plan(goals, availability, sessions, start_day):
-    return _call("ai_core", "build_weekly_plan", _plan, (goals, availability, sessions, start_day),
+    return _call("planner.api", "build_weekly_plan", _plan, (goals, availability, sessions, start_day),
                  lambda v: isinstance(v, list))
 
 
