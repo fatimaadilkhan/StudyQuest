@@ -84,9 +84,9 @@ class TestStudyOptimizer(unittest.TestCase):
 
     def test_checkin_updates_bandit_with_continuous_reward(self):
         reward = self.opt.process_checkin("quiz", 8, 10, 4, 1, 4)
-        self.assertAlmostEqual(reward, 0.78)
+        self.assertAlmostEqual(reward, 0.785)
         self.assertEqual(self.opt.bandit.counts["quiz"], 1)
-        self.assertAlmostEqual(self.opt.bandit.values["quiz"], 0.78)
+        self.assertAlmostEqual(self.opt.bandit.values["quiz"], 0.785)
     def test_default_bandit_is_thompson(self):
         self.assertIsInstance(self.opt.bandit, ThompsonBandit)
 

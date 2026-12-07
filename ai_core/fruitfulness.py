@@ -2,24 +2,24 @@
 
 Computed from the student's check-in, with no quiz needed.
 
-Weights (sum to 1.0):
-    completion   0.40  units done vs planned (capped at 100%)
+Weights (sum to 1.0), as in the project proposal:
+    completion   0.50  units done vs planned (capped at 100%)
     focus        0.30  self-rated focus, 1-5
     distractions 0.20  count of interruptions; MAX_DISTRACTIONS or more scores 0
-    energy       0.10  self-rated energy, 1-5
+    energy       0.00  checked and stored for context, but not part of the score
 """
 import math
 import numbers
 
 WEIGHTS = {
-    "completion": 0.40,
+    "completion": 0.50,
     "focus": 0.30,
     "distractions": 0.20,
-    "energy": 0.10,
+    "energy": 0.00,
 }
 
 RATING_MIN, RATING_MAX = 1, 5
-MAX_DISTRACTIONS = 5
+from common.constants import DISTRACTION_CAP as MAX_DISTRACTIONS  # noqa: E402
 
 
 def _require_number(value, name):

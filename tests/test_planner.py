@@ -370,5 +370,40 @@ class TestPlannerComparison(unittest.TestCase):
             compare_planners(n_weeks=0)
 
 
+class TestDailyLimits(unittest.TestCase):
+    def config(self, limits):
+        return PlannerConfig(n_days=2, block_minutes=60, daily_limits=limits)
+
+    def test_limit_uses_the_per_day_value_when_given(self):
+        self.assertEqual(PlannerConfig().limit(3), 135)
+        self.assertEqual(self.config((60, 180)).limit(1), 180)
+
+    def test_overload_is_measured_against_each_days_own_limit(self):
+        problem = StudyPlanProblem([Task("A", 120, 1)], self.config((60, 180)))
+        self.assertEqual(problem.violations([(0, 0), (0, 1)])["overload_minutes"], 60)
+        self.assertEqual(problem.violations([(1, 0), (1, 1)])["overload_minutes"], 0)
+        self.assertEqual(plan_metrics(problem, [(0, 0), (0, 1)])["overloaded_days"], 1)
+
+    def test_a_day_with_no_time_flags_its_blocks(self):
+        problem = StudyPlanProblem([Task("A", 60, 1)], self.config((0, 120)))
+        rows = explain_plan(problem, [(0, 0)])
+        self.assertIn("over the daily study limit", rows[0]["reason"])
+
+    def test_the_annealer_avoids_days_with_no_time(self):
+        problem = StudyPlanProblem([Task("A", 120, 1)], self.config((0, 240)))
+        result = plan_week(problem, iterations=1500, seed=1)
+        self.assertTrue(all(day == 1 for day, _ in result.timetable))
+
+    def test_limits_need_one_value_per_day(self):
+        with self.assertRaises(ValueError):
+            StudyPlanProblem([Task("A", 60, 1)], self.config((60,)))
+
+    def test_replanning_keeps_the_remaining_days_limits(self):
+        limits = (60, 60, 120, 120, 180, 180, 0)
+        problem = StudyPlanProblem([Task("A", 90, 6)], PlannerConfig(daily_limits=limits))
+        rp = replan(problem, {}, from_day=2, seed=0)
+        self.assertEqual(rp.problem.config.daily_limits, limits[2:])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -21,13 +21,13 @@ class TestSessionOptimizer(unittest.TestCase):
 
     def test_checkin_updates_all_three_bandits_with_same_reward(self):
         reward = self.opt.process_checkin(
-            "quiz", 8, 10, 4, 1, 4, time_slot="evening", session_length=45)
-        self.assertAlmostEqual(reward, 0.78)
+            "quiz", 8, 10, 4, 1, 4, time_slot="evening", session_length=60)
+        self.assertAlmostEqual(reward, 0.785)
         self.assertEqual(self.opt.bandit.counts["quiz"], 1)
         self.assertEqual(self.opt.slot_bandit.counts["evening"], 1)
-        self.assertEqual(self.opt.length_bandit.counts[45], 1)
-        self.assertAlmostEqual(self.opt.slot_bandit.values["evening"], 0.78)
-        self.assertAlmostEqual(self.opt.length_bandit.values[45], 0.78)
+        self.assertEqual(self.opt.length_bandit.counts[60], 1)
+        self.assertAlmostEqual(self.opt.slot_bandit.values["evening"], 0.785)
+        self.assertAlmostEqual(self.opt.length_bandit.values[60], 0.785)
 
     def test_checkin_without_context_updates_method_only(self):
         self.opt.process_checkin("quiz", 8, 10, 4, 1, 4)
@@ -38,7 +38,7 @@ class TestSessionOptimizer(unittest.TestCase):
     def test_unknown_time_slot_raises_and_changes_nothing(self):
         with self.assertRaises(ValueError):
             self.opt.process_checkin(
-                "quiz", 8, 10, 4, 1, 4, time_slot="midnight", session_length=45)
+                "quiz", 8, 10, 4, 1, 4, time_slot="midnight", session_length=60)
         self._assert_nothing_updated()
 
     def test_unknown_session_length_raises_and_changes_nothing(self):
@@ -58,7 +58,7 @@ class TestSessionOptimizer(unittest.TestCase):
         random.seed(0)
         method_bonus = {"quiz": 0.4, "flashcard": 0.2, "summary": 0.0}
         slot_bonus = {"morning": 0.1, "afternoon": 0.0, "evening": 0.3, "night": 0.0}
-        length_bonus = {25: 0.0, 45: 0.2, 60: 0.0}
+        length_bonus = {30: 0.0, 60: 0.2, 90: 0.0}
         picks = {"method": Counter(), "time_slot": Counter(), "length": Counter()}
 
         for _ in range(800):
@@ -74,7 +74,7 @@ class TestSessionOptimizer(unittest.TestCase):
 
         self.assertEqual(picks["method"].most_common(1)[0][0], "quiz")
         self.assertEqual(picks["time_slot"].most_common(1)[0][0], "evening")
-        self.assertEqual(picks["length"].most_common(1)[0][0], 45)
+        self.assertEqual(picks["length"].most_common(1)[0][0], 60)
 
     def _assert_nothing_updated(self):
         self.assertEqual(sum(self.opt.bandit.counts.values()), 0)

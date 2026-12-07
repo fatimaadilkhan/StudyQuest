@@ -3,12 +3,12 @@ from ai_core.calibration import TimeCalibrator
 from ai_core.fruitfulness import fruitfulness_score
 from ai_core.thompson import ThompsonBandit
 
-DEFAULT_TIME_SLOTS = ["morning", "afternoon", "evening", "night"]
-DEFAULT_SESSION_LENGTHS = [25, 45, 60]  # minutes
+from common.constants import SESSION_LENGTHS as DEFAULT_SESSION_LENGTHS  # minutes
+from common.constants import TIME_SLOTS as DEFAULT_TIME_SLOTS
 
 # Cold-start defaults: used for a decision until it has any data.
 DEFAULT_TIME_SLOT = "morning"
-DEFAULT_LENGTH = 25  # the gentlest option
+DEFAULT_LENGTH = 30  # the gentlest option
 
 
 def _start_default(arms, preferred):

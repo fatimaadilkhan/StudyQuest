@@ -39,18 +39,24 @@ class PlannerConfig:
 
     slot_effectiveness maps each slot name to the expected fruitfulness (0 to 1) of studying then;
     None means 0.5 for every slot. effectiveness_from_optimizer() fills it from learned data.
+    daily_limits, if given, is one maximum-minutes value per day and replaces max_daily_minutes.
     """
 
     n_days: int = 7
     slots: tuple = ("morning", "afternoon", "evening", "night")
     block_minutes: int = 45
     max_daily_minutes: int = 135
+    daily_limits: tuple = None
     min_rest_days: int = 1
     slot_effectiveness: dict = None
     clash_penalty: float = 300.0
     overload_penalty_per_minute: float = 1.0
     rest_penalty: float = 60.0
     late_penalty: float = 200.0
+
+    def limit(self, day):
+        """Maximum study minutes for a day (its own limit if daily_limits is set)."""
+        return self.daily_limits[day] if self.daily_limits is not None else self.max_daily_minutes
 
 
 @dataclass
@@ -73,6 +79,8 @@ class StudyPlanProblem:
         cfg = self.config
         if cfg.n_days < 1 or not cfg.slots or cfg.block_minutes < 1:
             raise ValueError("n_days, slots and block_minutes must be positive")
+        if cfg.daily_limits is not None and len(cfg.daily_limits) != cfg.n_days:
+            raise ValueError("daily_limits needs one value per day")
         if not tasks:
             raise ValueError("tasks must not be empty")
 
@@ -126,7 +134,7 @@ class StudyPlanProblem:
         return {
             "clashes": sum(c - 1 for c in occupied.values() if c > 1),
             "late_blocks": late,
-            "overload_minutes": sum(max(0, m - cfg.max_daily_minutes) for m in minutes.values()),
+            "overload_minutes": sum(max(0, m - cfg.limit(d)) for d, m in minutes.items()),
             "missing_rest_days": max(0, cfg.min_rest_days - rest_days),
         }
 
@@ -271,7 +279,7 @@ def plan_metrics(problem, timetable):
         "late_blocks": v["late_blocks"],
         "tasks_missed": len(late_tasks),
         "overload_minutes": v["overload_minutes"],
-        "overloaded_days": sum(1 for d in minutes if minutes[d] * cfg.block_minutes > cfg.max_daily_minutes),
+        "overloaded_days": sum(1 for d in minutes if minutes[d] * cfg.block_minutes > cfg.limit(d)),
         "clashes": v["clashes"],
         "rest_days": cfg.n_days - len(minutes),
         "effective_minutes": scored["effective_minutes"],
@@ -356,7 +364,7 @@ def explain_plan(problem, timetable, day_names=None):
 
         if occupied[(day, slot)] > 1:
             parts.append("double-booked with another block")
-        if blocks_per_day[day] * cfg.block_minutes > cfg.max_daily_minutes:
+        if blocks_per_day[day] * cfg.block_minutes > cfg.limit(day):
             parts.append("this day is over the daily study limit")
 
         reason = "; ".join(parts)
@@ -411,7 +419,8 @@ def replan(problem, completed, from_day, iterations=6000, seed=None, **anneal_op
         raise ValueError("every block is already completed; nothing to replan")
 
     days_left = cfg.n_days - from_day
-    new_config = replace(cfg, n_days=days_left, min_rest_days=min(cfg.min_rest_days, days_left - 1))
+    new_config = replace(cfg, n_days=days_left, min_rest_days=min(cfg.min_rest_days, days_left - 1),
+                         daily_limits=cfg.daily_limits[from_day:] if cfg.daily_limits is not None else None)
     new_problem = StudyPlanProblem(tasks, new_config)
     result = plan_week(new_problem, iterations=iterations, seed=seed, **anneal_options)
     return ReplanResult(new_problem, result, from_day, overdue)

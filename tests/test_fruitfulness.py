@@ -14,20 +14,20 @@ class TestFruitfulnessScore(unittest.TestCase):
         self.assertAlmostEqual(fruitfulness_score(0, 10, 1, 5, 1), 0.0)
 
     def test_distracted_session(self):
-        # 0.40*1 + 0.30*0.25 + 0.20*0 + 0.10*0.5
-        self.assertAlmostEqual(fruitfulness_score(10, 10, 2, 5, 3), 0.525)
+        # 0.50*1 + 0.30*0.25 + 0.20*0
+        self.assertAlmostEqual(fruitfulness_score(10, 10, 2, 5, 3), 0.575)
 
     def test_good_session(self):
-        # 0.40*0.8 + 0.30*0.75 + 0.20*0.8 + 0.10*0.75
-        self.assertAlmostEqual(fruitfulness_score(8, 10, 4, 1, 4), 0.78)
+        # 0.50*0.8 + 0.30*0.75 + 0.20*0.8
+        self.assertAlmostEqual(fruitfulness_score(8, 10, 4, 1, 4), 0.785)
 
     def test_half_done_average_session(self):
-        # 0.40*0.5 + 0.30*0.5 + 0.20*0.6 + 0.10*0.5
+        # 0.50*0.5 + 0.30*0.5 + 0.20*0.6
         self.assertAlmostEqual(fruitfulness_score(5, 10, 3, 2, 3), 0.52)
 
     def test_tired_but_productive(self):
-        # 0.40 + 0.30 + 0.20 + 0
-        self.assertAlmostEqual(fruitfulness_score(10, 10, 5, 0, 1), 0.9)
+        # 0.50 + 0.30 + 0.20 (energy is not scored)
+        self.assertAlmostEqual(fruitfulness_score(10, 10, 5, 0, 1), 1.0)
 
     def test_overdone_is_capped(self):
         self.assertAlmostEqual(fruitfulness_score(15, 10, 5, 0, 5), 1.0)
