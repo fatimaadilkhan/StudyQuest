@@ -66,7 +66,7 @@ def render_sidebar(player):
         )
         current = st.session_state.get("page", "home")
         for key, icon, label, _ in PAGES:
-            st.button(f"{icon}  {label}", key=f"nav_{key}", on_click=theme.go_to, args=(key,),
+            st.button(f"{icon}  {label}", key=f"nav_{key}", on_click=theme.go_to, args=(key,), use_container_width=True,
                       type="primary" if key == current else "secondary")
         tip = TIPS[date.today().toordinal() % len(TIPS)]
         html(f'<div style="margin-top:18px;color:#fff3d1;font-size:15px">💡 <b>Tip:</b> {esc(tip)}</div>')

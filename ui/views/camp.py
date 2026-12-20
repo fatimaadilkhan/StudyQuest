@@ -36,9 +36,11 @@ def render():
             st.session_state["flash"] = "Hero saved!"
             st.rerun()
 
-    theme.section("🎲 Adventure data")
+    top1, _ = st.columns(2)
+    with top1:
+        theme.section("🎲 Adventure data", wide=True)
     c1, c2 = st.columns(2)
-    c1.button("🎲 Load demo adventure", key="camp_demo", on_click=_load_demo)
+    c1.button("🎲 Load demo adventure", key="camp_demo", on_click=_load_demo, use_container_width=True)
     with c2:
         sure = st.checkbox("I understand this erases everything", key="camp_sure")
         if sure:

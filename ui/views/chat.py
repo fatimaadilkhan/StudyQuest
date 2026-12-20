@@ -88,7 +88,7 @@ def render():
 
     cols = st.columns(2)
     for i, text in enumerate(EXAMPLES):
-        cols[i % 2].button(text, key=f"chat_ex_{i}", on_click=_queue, args=(text,))
+        cols[i % 2].button(text, key=f"chat_ex_{i}", on_click=_queue, args=(text,), use_container_width=True)
 
     typed = st.chat_input("Tell me what you studied...")
     message = typed or st.session_state.pop("chat_pending", None)

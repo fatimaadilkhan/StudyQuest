@@ -48,7 +48,14 @@ border-right:5px solid var(--ink)}
 [data-testid="stSidebar"]>div:first-child{background:transparent}
 [data-testid="stSidebar"] .stButton button{font-size:10px!important;justify-content:flex-start;text-align:left;
 background:linear-gradient(#f6d29a,#dba95f)!important;color:var(--ink)!important;box-shadow:0 5px 0 #3b2412!important;
-text-shadow:none!important;min-height:46px;padding:8px 12px!important}
+text-shadow:none!important;width:100%!important;box-sizing:border-box!important;
+height:56px!important;min-height:56px!important;max-height:56px!important;padding:0 12px!important;
+white-space:nowrap;overflow:hidden}
+/* every menu button is exactly the same size, however long its label is */
+[data-testid="stSidebar"] [data-testid="stElementContainer"],[data-testid="stSidebar"] [data-testid="stButton"],
+[data-testid="stSidebar"] .stButton{width:100%!important;max-width:100%!important;flex:1 1 100%!important}
+[data-testid="stSidebar"] .stButton button>div,[data-testid="stSidebar"] .stButton button p{
+white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;width:100%;text-align:left}
 [data-testid="stSidebar"] .stButton button[kind="primary"],[data-testid="stSidebar"] .stButton button[data-testid="stBaseButton-primary"]{
 background:linear-gradient(#ffa84d,#ff7a1a)!important;color:#fff!important;text-shadow:2px 2px 0 rgba(0,0,0,.35)!important}
 .sq-player{background:var(--cream);border:4px solid var(--ink);border-radius:10px;padding:14px;margin-bottom:14px;
@@ -67,6 +74,7 @@ text-shadow:3px 3px 0 var(--ink),-1px -1px 0 var(--ink);max-width:80%}
 .sq-sign{display:inline-block;margin:22px 0 14px;padding:10px 18px;background:linear-gradient(#b9783a,#8a5526);
 border:4px solid var(--ink);border-radius:8px;box-shadow:0 5px 0 var(--ink);font-family:'Press Start 2P',monospace;
 font-size:13px;color:#fff3d1;text-shadow:2px 2px 0 var(--ink)}
+.sq-sign.wide{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:64px;margin:22px 0 14px}
 
 /* ---------- panels, cards, tiles ---------- */
 .sq-panel{position:relative;background:var(--cream);border:4px solid var(--ink);border-radius:10px;padding:30px 20px 18px;
@@ -153,6 +161,9 @@ position:relative}
 font-size:11px!important;line-height:1.7;color:#fff!important;background:linear-gradient(#6fd45f,#3fae3a)!important;
 border:4px solid var(--ink)!important;border-radius:8px!important;box-shadow:0 6px 0 #1f6d2b!important;padding:12px 14px!important;
 text-shadow:2px 2px 0 rgba(0,0,0,.35);width:100%;min-height:52px;transition:transform .08s,box-shadow .08s}
+/* buttons always stretch to fill their column, so buttons side by side are the same size */
+.stButton,[data-testid="stButton"],[data-testid="stColumn"] [data-testid="stElementContainer"]:has(.stButton){width:100%!important;max-width:100%!important}
+.stButton button{width:100%!important;min-height:64px}
 .stButton button:hover,[data-testid="stFormSubmitButton"] button:hover{transform:translateY(-2px);filter:brightness(1.08)}
 .stButton button:active,[data-testid="stFormSubmitButton"] button:active{transform:translateY(4px);box-shadow:0 2px 0 #1f6d2b!important}
 .stButton button[kind="primary"],.stButton button[data-testid="stBaseButton-primary"],
@@ -215,8 +226,9 @@ def hero(title, subtitle="", mascot="🎮"):
          f'<div class="sq-hero-sub">{esc(subtitle)}</div><div class="sq-mascot">{mascot}</div></div>')
 
 
-def section(text):
-    html(f'<div class="sq-sign">{esc(text)}</div>')
+def section(text, wide=False):
+    """Wooden heading sign. wide=True stretches it to fill its column (same size as a button)."""
+    html(f'<div class="sq-sign{" wide" if wide else ""}">{esc(text)}</div>')
 
 
 def panel(title, body="", tone="green"):
